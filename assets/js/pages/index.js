@@ -27,9 +27,10 @@ const HERO_COLLAGE_IMAGES = [
             cell.className = 'hero-cell';
 
             const img = document.createElement('img');
-            img.src = `assets/images/gallery/${set.folder}/${set.prefix} (${n}).jpg`;
+            img.src = `assets/images/thumbs/${set.folder}/${set.prefix} (${n}).webp`;
             img.alt = '';
             img.loading = 'eager';
+            img.decoding = 'async';
 
             cell.appendChild(img);
             frag.appendChild(cell);

@@ -96,10 +96,7 @@ async function gatherPhotos(){
             fig.dataset.index = i;
             fig.dataset.revealIndex = i % 8;
 
-            const img = document.createElement('img');
-            img.src = photo.src;
-            img.loading = 'lazy';
-            img.alt = `${photo.label} photo`;
+            const img = createGalleryImage(photo.src, `${photo.label} photo`);
 
             const tag = document.createElement('span');
             tag.className = 'collage-tag';
@@ -231,7 +228,7 @@ function initLightbox(items){
         const item = visible[currentIndex];
         if(!item) return;
         const img = item.querySelector('img');
-        imgEl.src = img.src;
+        imgEl.src = img.dataset.full || img.src;
         imgEl.alt = img.alt;
         captionEl.textContent = item.querySelector('.collage-tag')?.textContent || '';
     }
