@@ -38,12 +38,14 @@ function buildSeniorCard(senior){
     const kidImg = document.createElement('img');
     kidImg.className = 'kid-photo';
     kidImg.loading = 'lazy';
+    kidImg.decoding = 'async';
     kidImg.src = senior.child_photo_url;
     kidImg.alt = `${senior.full_name} childhood photo`;
 
     const seniorImg = document.createElement('img');
     seniorImg.className = 'senior-photo';
     seniorImg.loading = 'lazy';
+    seniorImg.decoding = 'async';
     seniorImg.src = senior.senior_photo_url;
     seniorImg.alt = `${senior.full_name} senior photo`;
 

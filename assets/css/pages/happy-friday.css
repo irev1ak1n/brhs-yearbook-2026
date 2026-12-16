@@ -263,11 +263,10 @@
     font-family:sans-serif;font-weight:700;font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;
     color:var(--ember-glow);
     background:rgba(10,6,2,.55);border:1px solid rgba(212,115,42,.25);
-    backdrop-filter:blur(2px);
     opacity:0;transform:translateY(6px);
     transition:opacity .3s ease,transform .3s ease;
 }
-.collage-item:hover .collage-tag{opacity:1;transform:none}
+.collage-item:hover .collage-tag{opacity:1;transform:none;backdrop-filter:blur(2px)}
 
 .friday-lightbox{
     position:fixed;inset:0;z-index:600;
