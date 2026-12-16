@@ -98,9 +98,11 @@ async function gatherSportPhotos(sport){
 /* probe legacy on-disk photos + fetch dashboard-uploaded photos, drop
    anything an admin has hidden, and return the rest in a session-stable order */
 async function gatherPhotos(sports){
-    const perSport = await Promise.all(sports.map(gatherSportPhotos));
-    const dbPhotos = await fetchSportPhotosFromDB(sports);
-    const hiddenPaths = await fetchHiddenLegacyPaths('sport');
+    const [perSport, dbPhotos, hiddenPaths] = await Promise.all([
+        Promise.all(sports.map(gatherSportPhotos)),
+        fetchSportPhotosFromDB(sports),
+        fetchHiddenLegacyPaths('sport'),
+    ]);
 
     const photos = perSport.flat().concat(dbPhotos)
         .filter(photo => !hiddenPaths.has(normalizeLegacyPath(photo.src)));

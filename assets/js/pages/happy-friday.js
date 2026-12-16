@@ -56,9 +56,11 @@ async function gatherSetPhotos(set){
 }
 
 async function gatherPhotos(){
-    const perSet = await Promise.all(FRIDAY_SETS.map(gatherSetPhotos));
-    const dbPhotos = await fetchFridayPhotosFromDB();
-    const hiddenPaths = await fetchHiddenLegacyPaths('friday');
+    const [perSet, dbPhotos, hiddenPaths] = await Promise.all([
+        Promise.all(FRIDAY_SETS.map(gatherSetPhotos)),
+        fetchFridayPhotosFromDB(),
+        fetchHiddenLegacyPaths('friday'),
+    ]);
 
     const photos = perSet.flat().concat(dbPhotos)
         .filter(photo => !hiddenPaths.has(normalizeLegacyPath(photo.src)));
