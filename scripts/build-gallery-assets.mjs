@@ -1,5 +1,5 @@
 /*
-   Builds the small WebP thumbnails and the photo manifest the public
+   Builds the WebP thumbnails and the photo manifest the public
    galleries load instead of the full-size originals.
 
    Run after adding or removing photos under assets/images/gallery/<folder>/
@@ -9,8 +9,9 @@
        node scripts/build-gallery-assets.mjs
 
    Writes:
-     assets/images/thumbs/<folder>/<name>.webp   640px-wide thumbnails
-     assets/data/gallery-manifest.json           { "<folder>/<prefix>": [[n, thumbW, thumbH], ...] }
+     assets/images/thumbs/<folder>/<name>.webp      640px wide (desktop grids)
+     assets/images/thumbs-lg/<folder>/<name>.webp   960px wide (phones, hi-dpi screens)
+     assets/data/gallery-manifest.json              { "<folder>/<prefix>": [[n, thumbW, thumbH], ...] }
 
    Originals are never modified. Unchanged thumbnails are skipped.
 */
@@ -28,11 +29,14 @@ try {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GALLERY_DIR = path.join(ROOT, 'assets', 'images', 'gallery');
-const THUMBS_DIR = path.join(ROOT, 'assets', 'images', 'thumbs');
+const IMAGES_DIR = path.join(ROOT, 'assets', 'images');
 const MANIFEST_PATH = path.join(ROOT, 'assets', 'data', 'gallery-manifest.json');
 
-const THUMB_WIDTH = 640;
-const THUMB_QUALITY = 72;
+// The first variant is the default <img> source; its size goes in the manifest.
+const VARIANTS = [
+    { dir: 'thumbs', width: 640, quality: 72 },
+    { dir: 'thumbs-lg', width: 960, quality: 76 },
+];
 const CONCURRENCY = 8;
 const NAME_PATTERN = /^(.+) \((\d+)\)\.jpg$/i;
 
@@ -45,9 +49,9 @@ for (const folder of (await readdir(GALLERY_DIR, { withFileTypes: true })).filte
     }
 }
 
-async function buildThumb({ folder, file }) {
+async function buildVariant({ folder, file }, variant) {
     const source = path.join(GALLERY_DIR, folder, file);
-    const target = path.join(THUMBS_DIR, folder, file.replace(/\.jpg$/i, '.webp'));
+    const target = path.join(IMAGES_DIR, variant.dir, folder, file.replace(/\.jpg$/i, '.webp'));
 
     const targetStat = await stat(target).catch(() => null);
     if (targetStat && targetStat.mtimeMs >= (await stat(source)).mtimeMs) {
@@ -58,8 +62,8 @@ async function buildThumb({ folder, file }) {
     await mkdir(path.dirname(target), { recursive: true });
     const info = await sharp(source)
         .rotate()
-        .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
-        .webp({ quality: THUMB_QUALITY })
+        .resize({ width: variant.width, withoutEnlargement: true })
+        .webp({ quality: variant.quality })
         .toFile(target);
     return { width: info.width, height: info.height, built: true };
 }
@@ -71,10 +75,16 @@ let next = 0;
 async function worker() {
     while (next < jobs.length) {
         const job = jobs[next++];
-        const result = await buildThumb(job);
-        if (result.built) built++;
+        const results = [];
+
+        for (const variant of VARIANTS) {
+            const result = await buildVariant(job, variant);
+            if (result.built) built++;
+            results.push(result);
+        }
+
         const key = `${job.folder}/${job.prefix}`;
-        (manifest[key] ||= []).push([job.n, result.width, result.height]);
+        (manifest[key] ||= []).push([job.n, results[0].width, results[0].height]);
     }
 }
 
@@ -89,4 +99,4 @@ await mkdir(path.dirname(MANIFEST_PATH), { recursive: true });
 const lines = Object.entries(sorted).map(([key, rows]) => `${JSON.stringify(key)}:${JSON.stringify(rows)}`);
 await writeFile(MANIFEST_PATH, `{\n${lines.join(',\n')}\n}\n`);
 
-console.log(`${jobs.length} photos, ${built} thumbnails built, manifest written (${Object.keys(sorted).length} folders).`);
+console.log(`${jobs.length} photos, ${built} images built, manifest written (${Object.keys(sorted).length} folders).`);

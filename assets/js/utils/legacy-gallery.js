@@ -31,16 +31,22 @@ function loadLegacyManifest(basePath){
 function legacyThumbFor(src){
     const size = legacyPhotoSizes.get(src);
     if(!size) return null;
+
+    const webp = src.replace(/\.jpg$/i, '.webp');
     return {
-        src: src.replace('/images/gallery/', '/images/thumbs/').replace(/\.jpg$/i, '.webp'),
+        src: webp.replace('/images/gallery/', '/images/thumbs/'),
+        largeSrc: webp.replace('/images/gallery/', '/images/thumbs-lg/'),
         width: size.width,
         height: size.height,
     };
 }
 
-/* Gallery <img> that loads the thumbnail when one exists; the full photo
-   is kept in data-full for the lightbox, and is also the fallback if a
-   thumbnail is missing. */
+// Column width of the gallery grids at each CSS breakpoint (4/3/2/1 columns).
+const GALLERY_IMAGE_SIZES = '(max-width: 560px) calc(100vw - 2rem), (max-width: 860px) 50vw, (max-width: 1200px) 33vw, 25vw';
+
+/* Gallery <img> that loads the right-sized WebP for the screen. The full
+   photo is kept in data-full for the lightbox, and is also the fallback if
+   a thumbnail is missing. */
 function createGalleryImage(src, alt){
     const img = document.createElement('img');
     img.alt = alt;
@@ -49,14 +55,22 @@ function createGalleryImage(src, alt){
     img.dataset.full = src;
 
     const thumb = legacyThumbFor(src);
-    if(thumb){
-        img.width = thumb.width;
-        img.height = thumb.height;
-        img.addEventListener('error', () => { img.src = src; }, { once: true });
-        img.src = thumb.src;
-    } else {
+    if(!thumb){
         img.src = src;
+        return img;
     }
+
+    img.width = thumb.width;
+    img.height = thumb.height;
+    img.addEventListener('error', () => {
+        img.removeAttribute('srcset');
+        img.removeAttribute('sizes');
+        img.src = src;
+    }, { once: true });
+
+    img.sizes = GALLERY_IMAGE_SIZES;
+    img.srcset = `${encodeURI(thumb.src)} 640w, ${encodeURI(thumb.largeSrc)} 960w`;
+    img.src = thumb.src;
     return img;
 }
 
