@@ -148,15 +148,6 @@
                 },
 
                 {
-                    target: "/pages/our-team.html",
-                    keys: [
-                        "our team", "staff", "yearbook staff",
-                        "advisor", "editors", "editorial team",
-                        "who makes the yearbook", "team page"
-                    ],
-                },
-
-                {
                     target: "/pages/contact.html",
                     keys: [
                         "contact", "contact us",
