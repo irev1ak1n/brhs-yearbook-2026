@@ -29,17 +29,24 @@ async function fetchSports(){
             .select('id, name, slug, folder, prefix, display_order')
             .order('display_order', { ascending: true });
         if(error) throw error;
-        return (data || []).map(row => ({
+        return withFansSection((data || []).map(row => ({
             id: row.id,
             key: row.slug,
             label: row.name,
             folder: row.folder,
             prefix: row.prefix,
-        }));
+        })));
     } catch(e){
         console.error('Could not load sports list from Supabase', e);
-        return [];
+        return withFansSection([]);
     }
+}
+
+/* the fans photos live in their own folder but have no row in the sports
+   table, so they are added here unless a "fans" sport exists there already */
+function withFansSection(sports){
+    if(sports.some(s => s.key === 'fans')) return sports;
+    return sports.concat({ id: null, key: 'fans', label: 'Fans', folder: 'fans', prefix: 'fans' });
 }
 
 async function fetchSportPhotosFromDB(sports){
