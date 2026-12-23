@@ -82,7 +82,7 @@ function initEmberCanvas(canvas, opts){
     let rafId = null;
 
     function resize(){
-        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        DPR = 1;
         W = container.offsetWidth;
         H = container.offsetHeight;
         canvas.width = W * DPR;

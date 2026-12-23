@@ -500,13 +500,6 @@ body.lamp-off #c-room{opacity:.08}
 body.lamp-off #c-fire{opacity:.2}
 body.lamp-off .lamp-btn svg{stroke:rgba(212,115,42,.4)}
 
-.read-bar{
-    position:fixed;top:0;left:0;height:2px;
-    background:linear-gradient(to right,var(--ember),var(--ember-bright),var(--ember-glow));
-    z-index:500;width:0%;transition:width .1s linear;
-    box-shadow:0 0 6px rgba(212,115,42,.6);
-}
-
 @media(max-width:740px){
     .pickup-book-wrap{padding:1rem 0 3rem}
     .pickup-book{width:min(92vw,400px);height:560px}

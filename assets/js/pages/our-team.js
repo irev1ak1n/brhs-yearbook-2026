@@ -44,6 +44,7 @@
     const canvas = document.getElementById('team-embers');
     const page = document.querySelector('.team-page');
     if(!canvas || !page) return;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = canvas.getContext('2d');
 
     let W, H, DPR;
@@ -52,9 +53,9 @@
     let rafId = null;
 
     function resize(){
-        DPR = Math.min(window.devicePixelRatio || 1, 2);
-        W = page.offsetWidth;
-        H = page.offsetHeight;
+        DPR = 1;
+        W = window.innerWidth;
+        H = window.innerHeight;
         canvas.width = W * DPR;
         canvas.height = H * DPR;
         canvas.style.width = W + 'px';
@@ -131,11 +132,12 @@
     function stop(){ running = false; if(rafId) cancelAnimationFrame(rafId); }
 
     resize();
-    window.addEventListener('resize', resize);
+    let resizeTimer = null;
+    window.addEventListener('resize', ()=>{
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 150);
+    });
 
-    if('ResizeObserver' in window){
-        new ResizeObserver(()=>resize()).observe(page);
-    }
 
     new IntersectionObserver(entries=>{
         entries.forEach(entry=> entry.isIntersecting ? start() : stop());

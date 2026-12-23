@@ -235,12 +235,6 @@ window.addEventListener('scroll',()=>{
 function initPostDOM(){
     const lampBtn=document.getElementById('lamp-btn');
     if(lampBtn)lampBtn.addEventListener('click',()=>document.body.classList.toggle('lamp-off'));
-    window.addEventListener('scroll',()=>{
-        const docH=document.documentElement.scrollHeight-window.innerHeight;
-        const pct=docH>0?(scrollY/docH*100).toFixed(1):0;
-        const rb=document.getElementById('read-bar');
-        if(rb)rb.style.width=pct+'%';
-    },{passive:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPostDOM);
 else initPostDOM();

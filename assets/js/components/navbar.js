@@ -282,15 +282,35 @@
         const bar = document.getElementById("read-bar");
         if (!bar) return;
 
-        const onScroll = () => {
-            const docH = document.documentElement.scrollHeight - window.innerHeight;
-            const pct = docH > 0 ? (window.scrollY / docH) * 100 : 0;
-            bar.style.width = pct.toFixed(1) + "%";
+        let docH = 0;
+        let queued = false;
+
+        const measure = () => {
+            docH = document.documentElement.scrollHeight - window.innerHeight;
         };
 
-        onScroll();
+        const paint = () => {
+            queued = false;
+            const ratio = docH > 0 ? Math.min(1, window.scrollY / docH) : 0;
+            bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+        };
+
+        const onScroll = () => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(paint);
+        };
+
+        measure();
+        paint();
         window.addEventListener("scroll", onScroll, { passive: true });
-        window.addEventListener("resize", onScroll, { passive: true });
+        window.addEventListener("resize", () => { measure(); onScroll(); }, { passive: true });
+        window.addEventListener("load", () => { measure(); onScroll(); });
+
+        // page height changes as images and cards load in
+        if ("ResizeObserver" in window) {
+            new ResizeObserver(() => { measure(); onScroll(); }).observe(document.body);
+        }
     }
 
     function setActiveLink() {

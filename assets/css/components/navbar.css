@@ -16,12 +16,10 @@
     padding:0 2.5rem;
     border-bottom:1px solid transparent;
     background:transparent;
-    backdrop-filter:none;
-    transition:background .5s ease,backdrop-filter .5s ease,border-color .5s ease,padding .3s ease;
+    transition:background .5s ease,border-color .5s ease,padding .3s ease;
 }
 .topbar.is-scrolled{
     background:var(--nav-bg);
-    backdrop-filter:blur(14px);
     border-color:var(--nav-border);
 }
 
@@ -561,6 +559,6 @@ body.mobile-menu-open .mobile-sidebar-footer{opacity:1}
 .read-bar{
     position:fixed;top:0;left:0;height:2px;
     background:linear-gradient(to right,var(--nav-ember),var(--nav-ember-bright),var(--nav-ember-glow));
-    z-index:500;width:0%;transition:width .1s linear;
+    z-index:500;width:100%;transform:scaleX(0);transform-origin:left;will-change:transform;
     box-shadow:0 0 6px rgba(212,115,42,.6);
 }

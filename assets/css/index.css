@@ -98,7 +98,6 @@
 
 .hero-glow{
     position:absolute;border-radius:50%;
-    filter:blur(100px);
     opacity:.5;pointer-events:none;z-index:1;
     animation:heroGlowFloat 9s ease-in-out infinite alternate;
 }
@@ -111,12 +110,12 @@
     pointer-events:none;z-index:0;
 }
 .hero-glow-1{
-    top:-80px;left:-60px;width:380px;height:380px;
-    background:rgba(232,146,74,.22);
+    top:-160px;left:-140px;width:540px;height:540px;
+    background:radial-gradient(circle,rgba(232,146,74,.3) 0%,rgba(232,146,74,.12) 40%,transparent 70%);
 }
 .hero-glow-2{
-    right:-100px;bottom:-60px;width:360px;height:360px;
-    background:rgba(212,115,42,.18);
+    right:-180px;bottom:-140px;width:520px;height:520px;
+    background:radial-gradient(circle,rgba(212,115,42,.26) 0%,rgba(212,115,42,.1) 40%,transparent 70%);
     animation-delay:1.2s;
 }
 @keyframes heroGlowFloat{
@@ -220,13 +219,13 @@
 }
 
 @keyframes flameFlicker{
-    0%,100%{filter:brightness(1)}
-    8%{filter:brightness(1.1)}
-    19%{filter:brightness(.95)}
-    34%{filter:brightness(1.14)}
-    52%{filter:brightness(1)}
-    68%{filter:brightness(1.08)}
-    83%{filter:brightness(.96)}
+    0%,100%{opacity:1}
+    8%{opacity:.94}
+    19%{opacity:1}
+    34%{opacity:.92}
+    52%{opacity:1}
+    68%{opacity:.95}
+    83%{opacity:1}
 }
 
 .btn-outline{
