@@ -925,8 +925,10 @@ let fridayHiddenSelection = createPhotoSelection();
 
 const FRIDAY_LABELS = { almost_friday: 'Almost Friday', finally_friday: 'Finally Friday' };
 const FRIDAY_SETS = [
-    { key: 'almost_friday', folder: 'almost_friday', prefix: 'afr' },
-    { key: 'finally_friday', folder: 'finally_friday', prefix: 'ff' },
+    { key: 'almost_friday', folder: 'almost_friday', prefix: 'afr', season: '2025-2026' },
+    { key: 'finally_friday', folder: 'finally_friday', prefix: 'ff', season: '2025-2026' },
+    { key: 'almost_friday', folder: 'almost_friday_2027', prefix: 'af_2027', season: '2026-2027' },
+    { key: 'finally_friday', folder: 'finally_friday_2027', prefix: 'ff_2027', season: '2026-2027' },
 ];
 
 async function refreshFridayView(){
@@ -1011,7 +1013,7 @@ async function loadLegacyFridayPhotos(){
             category: set.key,
             image_url: path,
             caption: null,
-            season: '2025-2026',
+            season: set.season,
         }));
     }));
     return lists.flat();

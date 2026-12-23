@@ -11,9 +11,14 @@
 })();
 
 const FRIDAY_SETS = [
-    { key: 'almost_friday', label: 'Almost Friday', folder: 'almost_friday', prefix: 'afr' },
-    { key: 'finally_friday', label: 'Finally Friday', folder: 'finally_friday', prefix: 'ff' },
+    { key: 'almost_friday', label: 'Almost Friday', folder: 'almost_friday_2027', prefix: 'af_2027', year: '2026-2027' },
+    { key: 'finally_friday', label: 'Finally Friday', folder: 'finally_friday_2027', prefix: 'ff_2027', year: '2026-2027' },
+    { key: 'almost_friday', label: 'Almost Friday', folder: 'almost_friday', prefix: 'afr', year: '2025-2026' },
+    { key: 'finally_friday', label: 'Finally Friday', folder: 'finally_friday', prefix: 'ff', year: '2025-2026' },
 ];
+
+// newest season first
+const FRIDAY_SEASONS = ['2026-2027', '2025-2026'];
 
 const BASE_PATH = '../assets/images/gallery/';
 const MAX_CONSECUTIVE_MISSES = 25;
@@ -52,7 +57,7 @@ async function fetchFridayPhotosFromDB(){
    both always agree on what legacy photos exist) */
 async function gatherSetPhotos(set){
     const paths = await gatherLegacyFolderPhotos(BASE_PATH, set.folder, set.prefix, MAX_CONSECUTIVE_MISSES);
-    return paths.map(src => ({ src, set: set.key, label: set.label, year: '2025-2026' }));
+    return paths.map(src => ({ src, set: set.key, label: set.label, year: set.year }));
 }
 
 async function gatherPhotos(){
@@ -88,9 +93,32 @@ async function gatherPhotos(){
             return;
         }
 
-        const frag = document.createDocumentFragment();
+        const seasonGrids = new Map();
+
+        FRIDAY_SEASONS.forEach(year=>{
+            if(!photos.some(photo => (photo.year || '2025-2026') === year)) return;
+
+            const section = document.createElement('section');
+            section.className = 'friday-season';
+            section.dataset.year = year;
+
+            const heading = document.createElement('h2');
+            heading.className = 'friday-season-heading';
+            heading.textContent = `${year.replace('-', '\u2013')} Season`;
+
+            const grid = document.createElement('div');
+            grid.className = 'friday-grid';
+
+            section.appendChild(heading);
+            section.appendChild(grid);
+            collage.appendChild(section);
+            seasonGrids.set(year, grid);
+        });
 
         photos.forEach((photo, i)=>{
+            const grid = seasonGrids.get(photo.year || '2025-2026');
+            if(!grid) return;
+
             const fig = document.createElement('figure');
             fig.className = 'collage-item';
             fig.dataset.set = photo.set;
@@ -106,20 +134,14 @@ async function gatherPhotos(){
 
             fig.appendChild(img);
             fig.appendChild(tag);
-            frag.appendChild(fig);
+            grid.appendChild(fig);
         });
 
-        collage.appendChild(frag);
         allItems = [...collage.querySelectorAll('.collage-item')];
 
-        const yearFiltersWrap = document.getElementById('fridayYearFilters');
-        const nextSeason = document.getElementById('fridayNextSeason');
-
         initReveal(allItems);
-        initFilters(filtersWrap, yearFiltersWrap, allItems, empty);
+        initFilters(filtersWrap, collage, allItems, empty);
         initLightbox(allItems);
-        initFadeIn(yearFiltersWrap);
-        initFadeIn(nextSeason);
     });
 })();
 
@@ -137,62 +159,42 @@ function initReveal(items){
     items.forEach(item=> io.observe(item));
 }
 
-function initFadeIn(el){
-    if(!el) return;
-    new IntersectionObserver(entries=>{
-        entries.forEach(entry=>{
-            if(entry.isIntersecting) el.classList.add('in');
-        });
-    }, { threshold:.2 }).observe(el);
-}
-
-function initFilters(setWrap, yearWrap, items, emptyEl){
+function initFilters(setWrap, collage, items, emptyEl){
     let activeSet = 'all';
-    let activeYear = 'all';
 
     function applyFilters(){
         let visibleCount = 0;
 
         items.forEach(item=>{
-            const setMatch = activeSet === 'all' || item.dataset.set === activeSet;
-            const yearMatch = activeYear === 'all' || item.dataset.year === activeYear;
-            const match = setMatch && yearMatch;
+            const match = activeSet === 'all' || item.dataset.set === activeSet;
             item.classList.toggle('is-hidden', !match);
             if(match) visibleCount++;
+        });
+
+        collage.querySelectorAll('.friday-season').forEach(section=>{
+            section.hidden = !section.querySelector('.collage-item:not(.is-hidden)');
         });
 
         if(emptyEl) emptyEl.hidden = visibleCount > 0;
     }
 
-    if(setWrap){
-        new IntersectionObserver(entries=>{
-            entries.forEach(entry=>{
-                if(entry.isIntersecting) setWrap.classList.add('in');
-            });
-        }, { threshold:.2 }).observe(setWrap);
+    if(!setWrap) return;
 
-        const buttons = [...setWrap.querySelectorAll('.filter-pill')];
-        buttons.forEach(btn=>{
-            btn.addEventListener('click', ()=>{
-                buttons.forEach(b=>b.classList.remove('is-active'));
-                btn.classList.add('is-active');
-                activeSet = btn.dataset.filter;
-                applyFilters();
-            });
+    new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+            if(entry.isIntersecting) setWrap.classList.add('in');
         });
-    }
+    }, { threshold:.2 }).observe(setWrap);
 
-    if(yearWrap){
-        const yearButtons = [...yearWrap.querySelectorAll('.year-pill')];
-        yearButtons.forEach(btn=>{
-            btn.addEventListener('click', ()=>{
-                yearButtons.forEach(b=>b.classList.remove('is-active'));
-                btn.classList.add('is-active');
-                activeYear = btn.dataset.year;
-                applyFilters();
-            });
+    const buttons = [...setWrap.querySelectorAll('.filter-pill')];
+    buttons.forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+            buttons.forEach(b=>b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            activeSet = btn.dataset.filter;
+            applyFilters();
         });
-    }
+    });
 }
 
 function initLightbox(items){
