@@ -90,6 +90,14 @@ function buildSportFilterPills(sports){
 // folder has no more photos (handles small numbering gaps gracefully)
 const MAX_CONSECUTIVE_MISSES = 15;
 
+// newest season first
+const SPORT_SEASONS = ['2026-2027', '2025-2026'];
+
+// extra on-disk photo folders for a sport's newer seasons
+const EXTRA_SEASON_FOLDERS = [
+    { sportFolder: 'football', folder: 'football_2027', prefix: 'football_2027', year: '2026-2027' },
+];
+
 // keeps the randomized order stable across scrolling, filtering, and
 // rerenders within a session; a fresh shuffle is generated once this expires
 const GALLERY_ORDER_KEY = 'brhs_sports_gallery_order_2025-2026';
@@ -98,8 +106,14 @@ const GALLERY_ORDER_TTL_MS = 30 * 60 * 1000;
 /* probe a single sport's on-disk folder (shared with the dashboard so both
    always agree on what legacy photos exist) */
 async function gatherSportPhotos(sport){
-    const paths = await gatherLegacyFolderPhotos(BASE_PATH, sport.folder, sport.prefix, MAX_CONSECUTIVE_MISSES);
-    return paths.map(src => ({ src, sport: sport.key, label: sport.label, year: '2025-2026' }));
+    const sources = [{ folder: sport.folder, prefix: sport.prefix, year: '2025-2026' }]
+        .concat(EXTRA_SEASON_FOLDERS.filter(extra => extra.sportFolder === sport.folder));
+
+    const lists = await Promise.all(sources.map(async source=>{
+        const paths = await gatherLegacyFolderPhotos(BASE_PATH, source.folder, source.prefix, MAX_CONSECUTIVE_MISSES);
+        return paths.map(src => ({ src, sport: sport.key, label: sport.label, year: source.year }));
+    }));
+    return lists.flat();
 }
 
 /* probe legacy on-disk photos + fetch dashboard-uploaded photos, drop
@@ -141,9 +155,32 @@ async function gatherPhotos(sports){
             return;
         }
 
-        const frag = document.createDocumentFragment();
+        const seasonGrids = new Map();
+
+        SPORT_SEASONS.forEach(year=>{
+            if(!photos.some(photo => (photo.year || '2025-2026') === year)) return;
+
+            const section = document.createElement('section');
+            section.className = 'sports-season';
+            section.dataset.year = year;
+
+            const heading = document.createElement('h2');
+            heading.className = 'sports-season-heading';
+            heading.textContent = `${year.replace('-', '\u2013')} Season`;
+
+            const grid = document.createElement('div');
+            grid.className = 'sports-grid';
+
+            section.appendChild(heading);
+            section.appendChild(grid);
+            collage.appendChild(section);
+            seasonGrids.set(year, grid);
+        });
 
         photos.forEach((photo, i)=>{
+            const grid = seasonGrids.get(photo.year || '2025-2026');
+            if(!grid) return;
+
             const fig = document.createElement('figure');
             fig.className = 'collage-item';
             fig.dataset.sport = photo.sport;
@@ -159,20 +196,14 @@ async function gatherPhotos(sports){
 
             fig.appendChild(img);
             fig.appendChild(tag);
-            frag.appendChild(fig);
+            grid.appendChild(fig);
         });
 
-        collage.appendChild(frag);
         allItems = [...collage.querySelectorAll('.collage-item')];
 
-        const yearFiltersWrap = document.getElementById('sportsYearFilters');
-        const nextSeason = document.getElementById('sportsNextSeason');
-
         initReveal(allItems);
-        initFilters(filtersWrap, yearFiltersWrap, allItems, empty);
+        initFilters(filtersWrap, collage, allItems, empty);
         initLightbox(allItems);
-        initFadeIn(yearFiltersWrap);
-        initFadeIn(nextSeason);
     });
 })();
 
@@ -191,65 +222,44 @@ function initReveal(items){
     items.forEach(item=> io.observe(item));
 }
 
-/* ══ FADE-IN HELPER (for year filters / next-season card) ══ */
-function initFadeIn(el){
-    if(!el) return;
-    new IntersectionObserver(entries=>{
-        entries.forEach(entry=>{
-            if(entry.isIntersecting) el.classList.add('in');
-        });
-    }, { threshold:.2 }).observe(el);
-}
-
-/* ══ FILTERS (sport + year, combined) ══ */
-function initFilters(sportWrap, yearWrap, items, emptyEl){
+/* ══ FILTERS ══ */
+function initFilters(sportWrap, collage, items, emptyEl){
     let activeSport = 'all';
-    let activeYear = 'all';
 
     function applyFilters(){
         let visibleCount = 0;
 
         items.forEach(item=>{
-            const sportMatch = activeSport === 'all' || item.dataset.sport === activeSport;
-            const yearMatch = activeYear === 'all' || item.dataset.year === activeYear;
-            const match = sportMatch && yearMatch;
+            const match = activeSport === 'all' || item.dataset.sport === activeSport;
             item.classList.toggle('is-hidden', !match);
             if(match) visibleCount++;
+        });
+
+        collage.querySelectorAll('.sports-season').forEach(section=>{
+            section.hidden = !section.querySelector('.collage-item:not(.is-hidden)');
         });
 
         if(emptyEl) emptyEl.hidden = visibleCount > 0;
     }
 
-    if(sportWrap){
-        // fade in the filter bar on scroll
-        new IntersectionObserver(entries=>{
-            entries.forEach(entry=>{
-                if(entry.isIntersecting) sportWrap.classList.add('in');
-            });
-        }, { threshold:.2 }).observe(sportWrap);
+    if(!sportWrap) return;
 
-        const buttons = [...sportWrap.querySelectorAll('.filter-pill')];
-        buttons.forEach(btn=>{
-            btn.addEventListener('click', ()=>{
-                buttons.forEach(b=>b.classList.remove('is-active'));
-                btn.classList.add('is-active');
-                activeSport = btn.dataset.filter;
-                applyFilters();
-            });
+    // fade in the filter bar on scroll
+    new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+            if(entry.isIntersecting) sportWrap.classList.add('in');
         });
-    }
+    }, { threshold:.2 }).observe(sportWrap);
 
-    if(yearWrap){
-        const yearButtons = [...yearWrap.querySelectorAll('.year-pill')];
-        yearButtons.forEach(btn=>{
-            btn.addEventListener('click', ()=>{
-                yearButtons.forEach(b=>b.classList.remove('is-active'));
-                btn.classList.add('is-active');
-                activeYear = btn.dataset.year;
-                applyFilters();
-            });
+    const buttons = [...sportWrap.querySelectorAll('.filter-pill')];
+    buttons.forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+            buttons.forEach(b=>b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            activeSport = btn.dataset.filter;
+            applyFilters();
         });
-    }
+    });
 }
 
 /* ══ LIGHTBOX ══ */

@@ -619,17 +619,26 @@ const DASH_LEGACY_BASE_PATH = '../assets/images/gallery/';
 /* Probes every sport's on-disk folder (same logic the public page uses)
    so legacy photos show up here even though they were never uploaded
    through the dashboard. */
+const EXTRA_SPORT_SEASON_FOLDERS = [
+    { sportFolder: 'football', folder: 'football_2027', prefix: 'football_2027', season: '2026-2027' },
+];
+
 async function loadLegacySportPhotos(){
-    const lists = await Promise.all(sportsCache.map(async sport=>{
-        const paths = await gatherLegacyFolderPhotos(DASH_LEGACY_BASE_PATH, sport.folder, sport.prefix);
-        return paths.map(path => ({
-            id: normalizeLegacyPath(path),
-            source: 'legacy',
-            sport_id: sport.id,
-            image_url: path,
-            caption: null,
-            season: '2025-2026',
-        }));
+    const lists = await Promise.all(sportsCache.flatMap(sport=>{
+        const sources = [{ folder: sport.folder, prefix: sport.prefix, season: '2025-2026' }]
+            .concat(EXTRA_SPORT_SEASON_FOLDERS.filter(extra => extra.sportFolder === sport.folder));
+
+        return sources.map(async source=>{
+            const paths = await gatherLegacyFolderPhotos(DASH_LEGACY_BASE_PATH, source.folder, source.prefix);
+            return paths.map(path => ({
+                id: normalizeLegacyPath(path),
+                source: 'legacy',
+                sport_id: sport.id,
+                image_url: path,
+                caption: null,
+                season: source.season,
+            }));
+        });
     }));
     return lists.flat();
 }
