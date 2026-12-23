@@ -96,6 +96,7 @@ const SPORT_SEASONS = ['2026-2027', '2025-2026'];
 // extra on-disk photo folders for a sport's newer seasons
 const EXTRA_SEASON_FOLDERS = [
     { sportFolder: 'football', folder: 'football_2027', prefix: 'football_2027', year: '2026-2027' },
+    { sportFolder: 'men_soccer', folder: 'soccer', prefix: 'soccer_2027', year: '2026-2027' },
 ];
 
 // keeps the randomized order stable across scrolling, filtering, and
