@@ -85,45 +85,131 @@ function buildSeniorCard(senior){
     return article;
 }
 
+const SENIORS_2027_URL = '../assets/data/seniors-2027.json';
+const SENIORS_2027_IMG_DIR = '../assets/images/seniors-2027/cropped/';
+
+let activeClass = '2026';
+
+async function fetchSeniors2026(){
+    const { data, error } = await getSupabaseClient()
+        .from('seniors')
+        .select('id, full_name, college, major, minor, note, child_photo_url, senior_photo_url, grad_year, display_order')
+        .order('display_order', { ascending: true });
+    if(error) throw error;
+    return data || [];
+}
+
+/* the class of 2027 list lives in a JSON file so new students can be added
+   by dropping their photos in the folder and adding an entry */
+async function fetchSeniors2027(){
+    const res = await fetch(SENIORS_2027_URL);
+    if(!res.ok) throw new Error(`seniors-2027.json: ${res.status}`);
+    const list = await res.json();
+    return list.map(item => ({
+        full_name: item.name,
+        college: item.college,
+        major: item.major,
+        child_photo_url: SENIORS_2027_IMG_DIR + item.kid,
+        senior_photo_url: SENIORS_2027_IMG_DIR + item.senior,
+        grad_year: 2027,
+        poster: true,
+    }));
+}
+
+function showSeniorsMessage(text){
+    let el = document.getElementById('seniorsMessage');
+    if(!el){
+        el = document.createElement('p');
+        el.id = 'seniorsMessage';
+        el.className = 'yb-seniors-empty';
+        seniorsList.appendChild(el);
+    }
+    el.textContent = text;
+    el.hidden = !text;
+}
+
+/* shows only the cards of the chosen class and updates the big background year */
+function applyClassFilter(){
+    const cards = [...seniorsList.querySelectorAll('.yb-senior-row')];
+    let visible = 0;
+
+    cards.forEach(card => {
+        const show = card.dataset.class === activeClass;
+        card.hidden = !show;
+        if(show) visible++;
+    });
+
+    document.querySelectorAll('.yb-class-tab').forEach(tab => {
+        const isActive = tab.dataset.class === activeClass;
+        tab.classList.toggle('is-active', isActive);
+        tab.setAttribute('aria-selected', String(isActive));
+    });
+
+    const watermark = document.querySelector('.yb-seniors-watermark');
+    if(watermark) watermark.textContent = activeClass;
+
+    if(!cards.length) return;
+    showSeniorsMessage(visible ? '' : `Class of ${activeClass} profiles are on their way — check back soon!`);
+    revealSeniorCards();
+}
+
 async function loadSeniors(){
     if(!seniorsList) return;
-    try {
-        const { data, error } = await getSupabaseClient()
-            .from('seniors')
-            .select('id, full_name, college, major, minor, note, child_photo_url, senior_photo_url, grad_year, display_order')
-            .order('display_order', { ascending: true });
-        if(error) throw error;
 
-        seniorsList.innerHTML = '';
+    const [res2026, res2027] = await Promise.allSettled([fetchSeniors2026(), fetchSeniors2027()]);
 
-        if(!data || !data.length){
-            const empty = document.createElement('p');
-            empty.className = 'yb-seniors-empty';
-            empty.textContent = 'Senior profiles are on their way — check back soon!';
-            seniorsList.appendChild(empty);
-            return;
-        }
+    if(res2026.status === 'rejected') console.error('Could not load seniors from Supabase', res2026.reason);
+    if(res2027.status === 'rejected') console.error('Could not load the class of 2027', res2027.reason);
 
-        const frag = document.createDocumentFragment();
-        data.forEach(senior => frag.appendChild(buildSeniorCard(senior)));
-        seniorsList.appendChild(frag);
+    seniorsList.innerHTML = '';
 
-        originalCards = [...seniorsList.children];
-        revealSeniorCards();
-    } catch(e){
-        console.error('Could not load seniors from Supabase', e);
-        seniorsList.innerHTML = '';
-        const errorEl = document.createElement('p');
-        errorEl.className = 'yb-seniors-empty';
-        errorEl.textContent = 'Senior profiles could not be loaded right now — please refresh.';
-        seniorsList.appendChild(errorEl);
+    const seniors = [
+        ...(res2026.status === 'fulfilled' ? res2026.value : []),
+        ...(res2027.status === 'fulfilled' ? res2027.value : []),
+    ];
+
+    if(!seniors.length){
+        const failed = res2026.status === 'rejected' && res2027.status === 'rejected';
+        showSeniorsMessage(failed
+            ? 'Senior profiles could not be loaded right now — please refresh.'
+            : 'Senior profiles are on their way — check back soon!');
+        return;
     }
+
+    const frag = document.createDocumentFragment();
+    seniors.forEach(senior => {
+        const card = buildSeniorCard(senior);
+        card.dataset.class = String(senior.grad_year);
+        if(senior.poster) card.classList.add('yb-senior-row--poster');
+        frag.appendChild(card);
+    });
+    seniorsList.appendChild(frag);
+
+    originalCards = [...seniorsList.querySelectorAll('.yb-senior-row')];
+    applyClassFilter();
 }
+
+document.querySelectorAll('.yb-class-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        activeClass = tab.dataset.class;
+        history.replaceState(null, '', `#${activeClass}`);
+        applyClassFilter();
+    });
+});
+
+if(['2026', '2027'].includes(location.hash.slice(1))) activeClass = location.hash.slice(1);
+
+window.addEventListener('hashchange', () => {
+    const year = location.hash.slice(1);
+    if(!['2026', '2027'].includes(year) || year === activeClass) return;
+    activeClass = year;
+    applyClassFilter();
+});
 
 loadSeniors();
 
 seniorSort.addEventListener("change", () => {
-    const cards = [...seniorsList.children];
+    const cards = [...seniorsList.querySelectorAll('.yb-senior-row')];
 
     let sortedCards = cards;
 
@@ -167,7 +253,6 @@ seniorSort.addEventListener("change", () => {
         );
     }
 
-    seniorsList.innerHTML = "";
     sortedCards.forEach(card => seniorsList.appendChild(card));
 
     // re-trigger the reveal animation for the newly arranged cards
@@ -200,7 +285,7 @@ function getMajor(card) {
 let revealObserver = null;
 
 function revealSeniorCards(){
-    const cards = [...seniorsList.children];
+    const cards = [...seniorsList.querySelectorAll('.yb-senior-row:not([hidden])')];
 
     if(revealObserver) revealObserver.disconnect();
 

@@ -1,0 +1,79 @@
+[
+    {
+        "name": "Pamela Lazo",
+        "college": "Central Piedmont Community College",
+        "major": "Dental Hygiene",
+        "kid": "pamela-lazo-kid.jpg",
+        "senior": "pamela-lazo-senior.jpg"
+    },
+    {
+        "name": "Tia Wright",
+        "college": "Savannah College of Art and Design",
+        "major": "Acting",
+        "kid": "tia-wright-kid.jpg",
+        "senior": "tia-wright-senior.jpg"
+    },
+    {
+        "name": "Livia Pacheco",
+        "college": "Central Piedmont Community College",
+        "major": "Theater Design",
+        "kid": "livia-pacheco-kid.jpg",
+        "senior": "livia-pacheco-senior.jpg"
+    },
+    {
+        "name": "Jasmine Stamm",
+        "college": "Central Piedmont Community College",
+        "major": "Visual Arts",
+        "kid": "jasmine-stamm-kid.jpg",
+        "senior": "jasmine-stamm-senior.jpg"
+    },
+    {
+        "name": "Amina Shirieva",
+        "college": "University of Notre Dame",
+        "major": "Accounting & Finance",
+        "kid": "amina-shirieva-kid.jpg",
+        "senior": "amina-shirieva-senior.jpg"
+    },
+    {
+        "name": "Harper Caskey",
+        "college": "University of North Carolina at Chapel Hill",
+        "major": "Nursing",
+        "kid": "harper-caskey-kid.jpg",
+        "senior": "harper-caskey-senior.jpg"
+    },
+    {
+        "name": "Nataliyah Agbewali",
+        "college": "University of North Carolina at Chapel Hill",
+        "major": "Biology & Exercise and Sport Science",
+        "kid": "nataliyah-agbewali-kid.jpg",
+        "senior": "nataliyah-agbewali-senior.jpg"
+    },
+    {
+        "name": "Will Powell",
+        "college": "Auburn University",
+        "major": "Global Studies",
+        "kid": "will-powell-kid.jpg",
+        "senior": "will-powell-senior.jpg"
+    },
+    {
+        "name": "Nataly Agbewali",
+        "college": "University of North Carolina at Chapel Hill",
+        "major": "Neuroscience",
+        "kid": "nataly-agbewali-kid.jpg",
+        "senior": "nataly-agbewali-senior.jpg"
+    },
+    {
+        "name": "Hannah Jennings",
+        "college": "University of Kentucky",
+        "major": "Business",
+        "kid": "hannah-jennings-kid.jpg",
+        "senior": "hannah-jennings-senior.jpg"
+    },
+    {
+        "name": "Ellie Terpening",
+        "college": "University of South Carolina",
+        "major": "Broadcast Journalism",
+        "kid": "ellie-terpening-kid.jpg",
+        "senior": "ellie-terpening-senior.jpg"
+    }
+]
