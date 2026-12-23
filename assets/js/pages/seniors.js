@@ -28,6 +28,22 @@ function detailsText(senior){
     return parts.join(' • ');
 }
 
+/* the photos kept in the project have small WebP copies; anything else
+   (for example an upload) is used as it is. If a copy is missing the
+   original is loaded instead. */
+function seniorPhotoSrc(url){
+    const match = (url || '').match(/^\/?(?:\.\.\/)?assets\/images\/seniors\/([^/?]+)\.jpe?g$/i);
+    if(!match) return url;
+    return `/assets/images/thumbs/seniors/${encodeURI(decodeURIComponent(match[1]))}.webp`;
+}
+
+function setSeniorImage(img, url){
+    img.addEventListener('error', () => {
+        img.src = url.replace(/\.webp$/i, '.jpg');
+    }, { once: true });
+    img.src = seniorPhotoSrc(url);
+}
+
 function buildSeniorCard(senior){
     const article = document.createElement('article');
     article.className = 'yb-senior-row';
@@ -39,14 +55,14 @@ function buildSeniorCard(senior){
     kidImg.className = 'kid-photo';
     kidImg.loading = 'lazy';
     kidImg.decoding = 'async';
-    kidImg.src = senior.child_photo_url;
+    setSeniorImage(kidImg, senior.child_photo_url);
     kidImg.alt = `${senior.full_name} childhood photo`;
 
     const seniorImg = document.createElement('img');
     seniorImg.className = 'senior-photo';
     seniorImg.loading = 'lazy';
     seniorImg.decoding = 'async';
-    seniorImg.src = senior.senior_photo_url;
+    setSeniorImage(seniorImg, senior.senior_photo_url);
     seniorImg.alt = `${senior.full_name} senior photo`;
 
     const divider = document.createElement('div');
@@ -110,8 +126,8 @@ async function fetchSeniors2027(){
         full_name: item.name,
         college: item.college,
         major: item.major,
-        child_photo_url: SENIORS_2027_IMG_DIR + item.kid,
-        senior_photo_url: SENIORS_2027_IMG_DIR + item.senior,
+        child_photo_url: SENIORS_2027_IMG_DIR + item.kid.replace(/\.jpe?g$/i, '.webp'),
+        senior_photo_url: SENIORS_2027_IMG_DIR + item.senior.replace(/\.jpe?g$/i, '.webp'),
         grad_year: 2027,
         poster: true,
     }));
@@ -306,6 +322,7 @@ revealSeniorCards();
     const canvas = document.getElementById('seniors-embers');
     const page = document.querySelector('.yb-seniors-page');
     if(!canvas || !page) return;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = canvas.getContext('2d');
 
     let W, H, DPR;
@@ -314,9 +331,9 @@ revealSeniorCards();
     let rafId = null;
 
     function resize(){
-        DPR = Math.min(window.devicePixelRatio || 1, 2);
-        W = page.offsetWidth;
-        H = page.offsetHeight;
+        DPR = 1;
+        W = window.innerWidth;
+        H = window.innerHeight;
         canvas.width = W * DPR;
         canvas.height = H * DPR;
         canvas.style.width = W + 'px';
@@ -393,11 +410,12 @@ revealSeniorCards();
     function stop(){ running = false; if(rafId) cancelAnimationFrame(rafId); }
 
     resize();
-    window.addEventListener('resize', resize);
+    let resizeTimer = null;
+    window.addEventListener('resize', ()=>{
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 150);
+    });
 
-    if('ResizeObserver' in window){
-        new ResizeObserver(()=>resize()).observe(page);
-    }
 
     new IntersectionObserver(entries=>{
         entries.forEach(entry=> entry.isIntersecting ? start() : stop());
