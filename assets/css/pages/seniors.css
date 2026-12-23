@@ -269,35 +269,19 @@
     background:var(--wood-mid);color:var(--cream);
 }
 
-.yb-class-tabs{
-    display:flex;gap:.5rem;
-    margin-right:auto;
-}
-
-.yb-class-tab{
-    padding:.8rem 1.3rem;
-    border-radius:999px;
-    border:1px solid rgba(212,115,42,.25);
-    background:rgba(26,15,6,.7);
-    color:var(--cream-dim);
-    font-family:sans-serif;font-weight:700;font-size:.7rem;letter-spacing:.18em;
-    text-transform:uppercase;
-    cursor:pointer;
-    transition:border-color .3s ease,background-color .3s ease,color .3s ease,box-shadow .3s ease;
-}
-.yb-class-tab:hover{
-    border-color:var(--ember-bright);
+.yb-class-heading{
+    grid-column:1/-1;
+    display:flex;align-items:center;gap:1.2rem;
+    margin:.8rem 0 0;
+    font-family:'Bebas Neue',sans-serif;font-weight:400;
+    font-size:clamp(1.8rem,3vw,2.6rem);letter-spacing:.06em;
     color:var(--cream);
 }
-.yb-class-tab.is-active{
-    border-color:var(--ember-bright);
-    background:rgba(212,115,42,.16);
-    color:var(--ember-glow);
-    box-shadow:0 0 18px rgba(212,115,42,.14);
+.yb-class-heading::after{
+    content:'';flex:1;height:1px;
+    background:linear-gradient(90deg,rgba(212,115,42,.45),transparent);
 }
-.yb-class-tab:focus-visible{
-    outline:2px solid var(--ember-bright);outline-offset:2px;
-}
+.yb-class-heading:first-child{margin-top:0}
 
 .yb-seniors-list{
     width:min(1500px,calc(100% - 60px));
@@ -454,8 +438,7 @@
     .yb-senior-overlay h2{font-size:1.8rem}
     .yb-senior-details{font-size:.8rem}
     .diagonal-divider{width:2px}
-    .yb-seniors-toolbar{justify-content:center;flex-wrap:wrap}
-    .yb-class-tabs{margin-right:0;width:100%;justify-content:center}
+    .yb-seniors-toolbar{justify-content:center}
 }
 
 .yb-upload-banner{

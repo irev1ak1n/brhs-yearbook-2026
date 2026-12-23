@@ -88,7 +88,8 @@ function buildSeniorCard(senior){
 const SENIORS_2027_URL = '../assets/data/seniors-2027.json';
 const SENIORS_2027_IMG_DIR = '../assets/images/seniors-2027/cropped/';
 
-let activeClass = '2026';
+/* newest class first; each class gets its own heading in the default order */
+const CLASS_ORDER = ['2027', '2026'];
 
 async function fetchSeniors2026(){
     const { data, error } = await getSupabaseClient()
@@ -128,28 +129,33 @@ function showSeniorsMessage(text){
     el.hidden = !text;
 }
 
-/* shows only the cards of the chosen class and updates the big background year */
-function applyClassFilter(){
-    const cards = [...seniorsList.querySelectorAll('.yb-senior-row')];
-    let visible = 0;
+function buildClassHeading(year){
+    const heading = document.createElement('h3');
+    heading.className = 'yb-class-heading';
+    heading.dataset.class = year;
+    heading.textContent = `Class of ${year}`;
+    return heading;
+}
 
-    cards.forEach(card => {
-        const show = card.dataset.class === activeClass;
-        card.hidden = !show;
-        if(show) visible++;
-    });
+/* puts the cards in the list; in the default order they are grouped under
+   a heading per class, any other sort mixes them together */
+function renderSeniorCards(cards, grouped){
+    seniorsList.querySelectorAll('.yb-senior-row, .yb-class-heading').forEach(el => el.remove());
 
-    document.querySelectorAll('.yb-class-tab').forEach(tab => {
-        const isActive = tab.dataset.class === activeClass;
-        tab.classList.toggle('is-active', isActive);
-        tab.setAttribute('aria-selected', String(isActive));
-    });
+    const frag = document.createDocumentFragment();
 
-    const watermark = document.querySelector('.yb-seniors-watermark');
-    if(watermark) watermark.textContent = activeClass;
+    if(grouped){
+        CLASS_ORDER.forEach(year => {
+            const group = cards.filter(card => card.dataset.class === year);
+            if(!group.length) return;
+            frag.appendChild(buildClassHeading(year));
+            group.forEach(card => frag.appendChild(card));
+        });
+    } else {
+        cards.forEach(card => frag.appendChild(card));
+    }
 
-    if(!cards.length) return;
-    showSeniorsMessage(visible ? '' : `Class of ${activeClass} profiles are on their way — check back soon!`);
+    seniorsList.appendChild(frag);
     revealSeniorCards();
 }
 
@@ -164,8 +170,8 @@ async function loadSeniors(){
     seniorsList.innerHTML = '';
 
     const seniors = [
-        ...(res2026.status === 'fulfilled' ? res2026.value : []),
         ...(res2027.status === 'fulfilled' ? res2027.value : []),
+        ...(res2026.status === 'fulfilled' ? res2026.value : []),
     ];
 
     if(!seniors.length){
@@ -176,35 +182,15 @@ async function loadSeniors(){
         return;
     }
 
-    const frag = document.createDocumentFragment();
-    seniors.forEach(senior => {
+    originalCards = seniors.map(senior => {
         const card = buildSeniorCard(senior);
         card.dataset.class = String(senior.grad_year);
         if(senior.poster) card.classList.add('yb-senior-row--poster');
-        frag.appendChild(card);
+        return card;
     });
-    seniorsList.appendChild(frag);
 
-    originalCards = [...seniorsList.querySelectorAll('.yb-senior-row')];
-    applyClassFilter();
+    renderSeniorCards(originalCards, true);
 }
-
-document.querySelectorAll('.yb-class-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        activeClass = tab.dataset.class;
-        history.replaceState(null, '', `#${activeClass}`);
-        applyClassFilter();
-    });
-});
-
-if(['2026', '2027'].includes(location.hash.slice(1))) activeClass = location.hash.slice(1);
-
-window.addEventListener('hashchange', () => {
-    const year = location.hash.slice(1);
-    if(!['2026', '2027'].includes(year) || year === activeClass) return;
-    activeClass = year;
-    applyClassFilter();
-});
 
 loadSeniors();
 
@@ -253,10 +239,7 @@ seniorSort.addEventListener("change", () => {
         );
     }
 
-    sortedCards.forEach(card => seniorsList.appendChild(card));
-
-    // re-trigger the reveal animation for the newly arranged cards
-    revealSeniorCards();
+    renderSeniorCards(sortedCards, seniorSort.value === "default");
 });
 
 function getName(card) {
@@ -285,7 +268,7 @@ function getMajor(card) {
 let revealObserver = null;
 
 function revealSeniorCards(){
-    const cards = [...seniorsList.querySelectorAll('.yb-senior-row:not([hidden])')];
+    const cards = [...seniorsList.querySelectorAll('.yb-senior-row')];
 
     if(revealObserver) revealObserver.disconnect();
 
