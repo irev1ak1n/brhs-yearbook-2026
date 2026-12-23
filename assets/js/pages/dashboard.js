@@ -622,6 +622,7 @@ const DASH_LEGACY_BASE_PATH = '../assets/images/gallery/';
 const EXTRA_SPORT_SEASON_FOLDERS = [
     { sportFolder: 'football', folder: 'football_2027', prefix: 'football_2027', season: '2026-2027' },
     { sportFolder: 'men_soccer', folder: 'soccer', prefix: 'soccer_2027', season: '2026-2027' },
+    { sportFolder: 'basketball', folder: 'basketball_2027', prefix: 'bs_2027', season: '2026-2027' },
 ];
 
 async function loadLegacySportPhotos(){
